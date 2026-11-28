@@ -34,6 +34,7 @@ _ENV_OVERRIDES = {
     "TRADINGAGENTS_GOOGLE_THINKING_LEVEL":   "google_thinking_level",
     "TRADINGAGENTS_OPENAI_REASONING_EFFORT": "openai_reasoning_effort",
     "TRADINGAGENTS_OPENAI_SERVICE_TIER":     "openai_service_tier",
+    "TRADINGAGENTS_OPENAI_COMPATIBLE_USE_RESPONSES_API": "openai_compatible_use_responses_api",
     "TRADINGAGENTS_ANTHROPIC_EFFORT":        "anthropic_effort",
 }
 
@@ -116,6 +117,8 @@ def build_default_config() -> dict:
         "google_thinking_level": None,      # "high", "minimal", etc.
         "openai_reasoning_effort": None,    # "medium", "high", "low"
         "openai_service_tier": None,        # "flex" (cheaper, slower), "priority", ...
+        # An OpenAI-compatible server that speaks the Responses API (most speak Chat Completions only).
+        "openai_compatible_use_responses_api": False,
         "anthropic_effort": None,           # "high", "medium", "low"
         # Sampling temperature, forwarded to every provider when set. None leaves
         # each provider at its own default. Lower values reduce run-to-run
@@ -165,13 +168,17 @@ def build_default_config() -> dict:
         "global_news_lookback_days": 7,       # macro news lookback window
         "insider_transaction_limit": 50,      # most recent insider trades served (Alpha Vantage)
         # Search queries used by get_global_news for macro headlines. Extend or
-        # replace to broaden geographic / sector coverage.
+        # replace to broaden geographic / sector coverage. Each query is matched
+        # as a phrase in headlines, so keep them short: a long string of
+        # keywords matches no headline and returns nothing.
         "global_news_queries": [
-            "Federal Reserve interest rates inflation",
-            "S&P 500 earnings GDP economic outlook",
-            "geopolitical risk trade war sanctions",
-            "ECB Bank of England BOJ central bank policy",
-            "oil commodities supply chain energy",
+            "Federal Reserve",
+            "inflation",
+            "stock market",
+            "geopolitical",
+            "tariffs",
+            "central bank",
+            "oil prices",
         ],
         # Data vendor configuration
         # Category-level configuration (default for all tools in category).

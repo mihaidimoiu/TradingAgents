@@ -36,6 +36,7 @@ _FOREX_CURRENCIES = frozenset(
         "USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD",
         "CNY", "CNH", "HKD", "SGD", "SEK", "NOK", "DKK", "PLN",
         "MXN", "ZAR", "TRY", "INR", "KRW", "BRL", "RUB", "THB",
+        "SAR", "AED", "QAR", "OMR", "KWD", "BHD", "EGP", "JOD",
     }
 )
 
@@ -172,9 +173,8 @@ def safe_ticker_component(value: str, *, max_len: int = 32) -> str:
         raise ValueError(
             f"ticker contains characters not allowed in a filesystem path: {value!r}"
         )
-    # The regex above allows '.', so values like '.', '..', '...' would pass,
-    # and as a path component they traverse the parent directory. Reject any
-    # value that's only dots.
-    if set(value) == {"."}:
-        raise ValueError(f"ticker cannot consist solely of dots: {value!r}")
+    # The regex above allows '.', so '..' would pass and, as a path component,
+    # traverse the parent directory; a leading dot makes a hidden file.
+    if value.startswith(".") or ".." in value:
+        raise ValueError(f"ticker cannot start with a dot or contain '..': {value!r}")
     return value

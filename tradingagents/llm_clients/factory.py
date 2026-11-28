@@ -109,6 +109,10 @@ def build_llm_kwargs(config: dict) -> dict[str, Any]:
         if service_tier:
             kwargs["service_tier"] = service_tier
 
+    elif provider == "openai_compatible":
+        if config.get("openai_compatible_use_responses_api"):
+            kwargs["use_responses_api"] = True
+
     elif provider == "anthropic":
         effort = config.get("anthropic_effort")
         if effort:

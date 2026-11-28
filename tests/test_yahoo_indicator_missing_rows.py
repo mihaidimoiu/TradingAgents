@@ -9,6 +9,9 @@ from tradingagents.agents import tools
 from tradingagents.dataflows import router
 from tradingagents.dataflows.vendors.yahoo import market, ohlcv
 
+# One session of history: a 50-session average has no value yet.
+WARMING_UP = "N/A: needs 50 sessions of history, 1 available"
+
 
 @pytest.mark.unit
 @pytest.mark.parametrize("bulk_fails", [False, True], ids=["bulk", "per-day-fallback"])
@@ -41,8 +44,8 @@ def test_an_unsettled_weekday_is_not_reported_as_an_exchange_holiday(
     assert "2026-05-08: N/A: No usable price row for this date" in out
     assert single == "N/A: No usable price row for this date"
     assert "Not a trading day" not in out + single
-    assert "2026-05-07: 100.0" in out
-    assert market.get_stockstats_indicator("AAPL", "close_50_sma", "2026-05-07") == "100.0"
+    assert f"2026-05-07: {WARMING_UP}" in out
+    assert market.get_stockstats_indicator("AAPL", "close_50_sma", "2026-05-07") == WARMING_UP
 
 
 @pytest.mark.unit
@@ -57,5 +60,5 @@ def test_dates_without_rows_remain_listed_as_unavailable(monkeypatch, requested)
 
     out = market.get_stock_stats_indicators_window("AAPL", "close_50_sma", requested, 2)
     assert f"{requested}: N/A: No usable price row for this date" in out
-    assert "2026-05-07: 100.0" in out
+    assert f"2026-05-07: {WARMING_UP}" in out
     assert "Not a trading day" not in out
