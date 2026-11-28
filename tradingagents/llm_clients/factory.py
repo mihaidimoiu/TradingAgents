@@ -108,6 +108,9 @@ def build_llm_kwargs(config: dict) -> dict[str, Any]:
         service_tier = config.get("openai_service_tier")
         if service_tier:
             kwargs["service_tier"] = service_tier
+        # OpenAI's own parameter: the other providers taking its reasoning effort are not sent it.
+        if provider == "openai" and config.get("openai_store") is False:
+            kwargs["store"] = False
 
     elif provider == "openai_compatible":
         if config.get("openai_compatible_use_responses_api"):

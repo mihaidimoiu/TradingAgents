@@ -17,7 +17,7 @@ what was taken, what was left out and what is ours. Update it in the same commit
 | What | Read through | On | Result |
 |---|---|---|---|
 | `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 28 Nov 2026 | merged as `39503bd` |
-| `upstream/main` | `121265d` (v1.0.1) | 28 Nov 2026 | 1.0.0 → 1.0.1 read: nothing to take (below). The 1.0.0 tree itself (agents, skills, compute) has **not** been read for ideas yet |
+| `upstream/main` | `121265d` (v1.0.1) | 28 Nov 2026 | the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and 1.0.0 → 1.0.1 read; what was taken is listed below |
 | Open pull requests | #1735 | 28 Nov 2026 | taken and left out in the ledger below |
 | Fork code | `6c55c8e` | 28 Nov 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
 
@@ -25,14 +25,41 @@ what was taken, what was left out and what is ours. Update it in the same commit
 
 | Release | Commit | What changed that could matter in Python | Taken |
 |---|---|---|---|
-| 1.0.0 | `da95d50` | The rewrite. Not read for ideas yet | — |
+| 1.0.0 | `da95d50` | The rewrite: research agents answering a typed question over data from a Tauric API key. Its calculations, research methods and model plumbing were read against ours | The table below |
 | 1.0.1 | `121265d` | A correlation of returns needs three returns, not three dates; price history reads 2, 3 and 5 years and a year spanning 29 February; report and plan wording | Nothing: stonks-bot's correlation asks for 30 shared returns (`data/correlation.MIN_OVERLAP`), and the rest is the terminal's own |
 
 ### Taken from `upstream/main` (written in Python)
 
-| Idea | Upstream source | Where in ours | Commit |
+Most of it landed in stonks-bot, not here: the idea is upstream's, the code is ours. A stonks-bot commit is
+marked `sb`.
+
+| Idea | Upstream source (1.0.0) | Where in ours | Commit |
 |---|---|---|---|
-| A blank reply asked for once more | `src/agents/recovery.ts` (1.0.0) | `agents/reply.py` | this commit |
+| A blank reply asked for once more; a debate turn that stays blank is named | `src/agents/recovery.ts` | `agents/reply.py` | `0957490` |
+| A reply cut at the output cap is said to be cut | `src/agents/loop.ts` (`answerCut`) | sb `research/stream.py` | sb `6e0ad23e` |
+| Every agent told to cite: the debaters too | `src/agents/prompts.ts` | sb `research/corpus.py` (`DEBATE_CITE`, through `prompt_extra`) | sb `c91f2069` |
+| A cited id that names no record is counted | `src/tools/evidence-store.ts` (`citationsOf`) | sb `analysis/debates.py` | sb `2e3e0c25` |
+| Per-bar figures annualised over the bars a year has (365 for crypto) | `src/compute/risk.ts` (`perYear`) | sb `quant/base.py`, `analysis/backtest.py` | sb `81bda8bb` |
+| A DCF says what the price implies, the terminal value's share and net debt | `specs/skills/dcf-valuation`, `src/compute/valuation.ts` | sb `analysis/valuation.py` | sb `3307e6fc`, sb `d801975b` |
+| A change between periods that are not adjacent is not annualised as if they were | `src/compute/screen.ts` (`changeOf`) | sb `analysis/valuation.py` (`_growth`) | sb `3307e6fc` |
+| Drawdown with its dates, the worst sessions, recent against window volatility | `specs/skills/risk-assessment`, `src/compute/risk.ts` | sb `analysis/price_risk.py` | sb `ee522999` |
+| A move's cause only from an item that states it; an inference marked as one | `specs/skills/company-snapshot`, `market-brief`, `specs/agents/*` | sb `research/corpus.py` (`STATED`) | sb `e7ab3c0d` |
+| A session the size of an unadjusted split is named | `src/compute/risk.ts` (`SPLIT_LIKE`) | sb `analysis/price_risk.py`, `data/evidence_builder.py` | sb `d249eeb4` |
+| Dated crossings of the indicator lines | `specs/skills/technical-analysis`, `src/compute/indicators.ts` (`crossingsOf`) | sb `analysis/crossings.py` | sb `abff2efc` |
+| Returns taken after a pair's dates are matched | `src/compute/series.ts` (`align`) | sb `data/correlation.py` | sb `7cba93d8` |
+| OpenAI asked not to keep responses (`store: false`), as a setting, off by default | `src/models/hosted.ts` | `openai_store` in `default_config.py`, `llm_clients/factory.py` | this commit |
+| Model ids and prices the catalogue lists | `src/models/catalog.ts` | sb `llm_models.yaml` (prices from the providers' own pages) | sb `b69548e9` |
+
+Read and not taken, with the reason:
+
+| Upstream | Why not |
+|---|---|
+| Portfolio optimiser (`src/compute/optimize.ts`) | stonks-bot sizes one trade under hard caps; nothing allocates a book |
+| Model-chosen WACC and growth, the sensitivity grid | code owns numbers: the DCF's rates are fixed |
+| Plan mode, skills fetched on demand, agents choosing their tools | a run's evidence is built first and frozen; agent-invoked fetching is not reproducible |
+| Doubling the output cap on a blank retry | the cap belongs to the client and changing it per call differs by provider; not verified live |
+| Its own model clients, streaming stall watchdog, context compaction | langchain and the provider SDKs do this for the Python line; no multi-turn session to compact |
+| Thesis-review devices (pre-mortem, conceded/answered/unsettled), calculator operands by evidence id | no evidence yet that they change a ruling; held until the judge-vs-debate record can measure it |
 
 ## Next time
 

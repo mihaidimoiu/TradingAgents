@@ -34,6 +34,7 @@ _ENV_OVERRIDES = {
     "TRADINGAGENTS_GOOGLE_THINKING_LEVEL":   "google_thinking_level",
     "TRADINGAGENTS_OPENAI_REASONING_EFFORT": "openai_reasoning_effort",
     "TRADINGAGENTS_OPENAI_SERVICE_TIER":     "openai_service_tier",
+    "TRADINGAGENTS_OPENAI_STORE":            "openai_store",
     "TRADINGAGENTS_OPENAI_COMPATIBLE_USE_RESPONSES_API": "openai_compatible_use_responses_api",
     "TRADINGAGENTS_ANTHROPIC_EFFORT":        "anthropic_effort",
 }
@@ -117,6 +118,9 @@ def build_default_config() -> dict:
         "google_thinking_level": None,      # "high", "minimal", etc.
         "openai_reasoning_effort": None,    # "medium", "high", "low"
         "openai_service_tier": None,        # "flex" (cheaper, slower), "priority", ...
+        # False asks OpenAI not to keep each response on its side (it does, for 30 days, by
+        # default). Nothing here reads a stored response back.
+        "openai_store": True,
         # An OpenAI-compatible server that speaks the Responses API (most speak Chat Completions only).
         "openai_compatible_use_responses_api": False,
         "anthropic_effort": None,           # "high", "medium", "low"

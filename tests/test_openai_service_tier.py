@@ -52,3 +52,17 @@ def test_openai_client_reaches_chat_openai(monkeypatch):
 def test_openai_client_sends_no_tier_by_default(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     assert OpenAIClient("gpt-6-luna", provider="openai").get_llm().service_tier is None
+
+
+@pytest.mark.unit
+def test_store_is_sent_only_as_false_and_only_to_openai(monkeypatch):
+    """OpenAI keeps each response for 30 days unless told not to; no other provider knows the parameter."""
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("TRADINGAGENTS_OPENAI_STORE", "false")
+    assert default_config_module.build_default_config()["openai_store"] is False
+    assert factory.build_llm_kwargs({"llm_provider": "openai", "openai_store": False}) == {"store": False}
+    assert factory.build_llm_kwargs({"llm_provider": "openai", "openai_store": True}) == {}
+    assert factory.build_llm_kwargs({"llm_provider": "chatgpt", "openai_store": False}) == {}  # its class sets it
+    llm = OpenAIClient("gpt-6-luna", provider="openai", store=False).get_llm()
+    assert llm._get_request_payload([("user", "hi")])["store"] is False
+    assert "store" not in OpenAIClient("gpt-6-luna", provider="openai").get_llm()._get_request_payload([("user", "hi")])
