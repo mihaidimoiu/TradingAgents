@@ -20,6 +20,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langchain_core.tools import tool
 
 from tradingagents.agents.analysts.turn import as_text
+from tradingagents.agents.reply import asked_again
 
 logger = logging.getLogger(__name__)
 
@@ -162,17 +163,17 @@ def _offered(llm: Any) -> Any | None:
 def invoke_calculating(llm: Any, prompt: Any) -> BaseMessage:
     """`llm`'s answer to `prompt` (a string or messages), after up to ``ROUNDS`` rounds of calculator calls."""
     if (bound := _offered(llm)) is None:
-        return llm.invoke(prompt)
+        return asked_again(llm.invoke, prompt)
     messages = _messages(prompt, RULE)
     for _ in range(ROUNDS):
-        reply = bound.invoke(messages)
+        reply = asked_again(bound.invoke, messages)
         if not reply.tool_calls:
             return reply
         messages = [*messages, reply, *answers(reply)]
     logger.info("calculator rounds spent (%d); asking for the answer", ROUNDS)
     # A model offered a tool may call one whatever it is told: the last turn offers none, and its earlier
     # calls reach it as text, since a provider may refuse tool calls in a history when no tool is bound.
-    return llm.invoke(as_text([*messages, HumanMessage(content=WRAP_UP)]))
+    return asked_again(llm.invoke, as_text([*messages, HumanMessage(content=WRAP_UP)]))
 
 
 def with_calculations(llm: Any, prompt: Any) -> Any:

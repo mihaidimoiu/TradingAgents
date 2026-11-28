@@ -7,6 +7,7 @@ from tradingagents.agents.context import (
     opponent_argument_or_opening,
     report_or_absent,
 )
+from tradingagents.agents.reply import said
 
 
 def create_conservative_debator(llm):
@@ -65,7 +66,7 @@ Engage by questioning their optimism and emphasizing the potential downsides the
 
         response = invoke_calculating(llm, prompt)
 
-        argument = f"Conservative Analyst: {response.content}"
+        argument = f"Conservative Analyst: {said(response)}"
 
         new_risk_debate_state = {
             "history": history + "\n" + argument,

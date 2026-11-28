@@ -25,6 +25,7 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 
 from tradingagents.agents.calculator import with_calculations
+from tradingagents.agents.reply import asked_again
 
 logger = logging.getLogger(__name__)
 
@@ -102,4 +103,4 @@ def invoke_structured_or_freetext(
     result = invoke_structured(structured_llm, prompt, agent_name)
     if result is not None:
         return render(result)
-    return plain_llm.invoke(prompt).content
+    return asked_again(plain_llm.invoke, prompt).content

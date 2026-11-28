@@ -7,6 +7,7 @@ from tradingagents.agents.context import (
     opponent_argument_or_opening,
     report_or_absent,
 )
+from tradingagents.agents.reply import said
 
 
 def create_aggressive_debator(llm):
@@ -65,7 +66,7 @@ Engage actively by addressing any specific concerns raised, refuting the weaknes
 
         response = invoke_calculating(llm, prompt)
 
-        argument = f"Aggressive Analyst: {response.content}"
+        argument = f"Aggressive Analyst: {said(response)}"
 
         new_risk_debate_state = {
             "history": history + "\n" + argument,

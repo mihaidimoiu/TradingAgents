@@ -6,6 +6,7 @@ from tradingagents.agents.context import (
     opponent_argument_or_opening,
     report_or_absent,
 )
+from tradingagents.agents.reply import said
 
 
 def create_bear_researcher(llm):
@@ -71,7 +72,7 @@ Use this information to deliver a compelling bear argument, refute the bull's cl
 
         response = invoke_calculating(llm, prompt)
 
-        argument = f"Bear Analyst: {response.content}"
+        argument = f"Bear Analyst: {said(response)}"
 
         new_investment_debate_state = {
             "history": history + "\n" + argument,

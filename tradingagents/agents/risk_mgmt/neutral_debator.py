@@ -7,6 +7,7 @@ from tradingagents.agents.context import (
     opponent_argument_or_opening,
     report_or_absent,
 )
+from tradingagents.agents.reply import said
 
 
 def create_neutral_debator(llm):
@@ -65,7 +66,7 @@ Engage actively by analyzing both sides critically, addressing weaknesses in the
 
         response = invoke_calculating(llm, prompt)
 
-        argument = f"Neutral Analyst: {response.content}"
+        argument = f"Neutral Analyst: {said(response)}"
 
         new_risk_debate_state = {
             "history": history + "\n" + argument,

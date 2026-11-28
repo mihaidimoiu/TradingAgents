@@ -28,6 +28,12 @@ what was taken, what was left out and what is ours. Update it in the same commit
 | 1.0.0 | `da95d50` | The rewrite. Not read for ideas yet | — |
 | 1.0.1 | `121265d` | A correlation of returns needs three returns, not three dates; price history reads 2, 3 and 5 years and a year spanning 29 February; report and plan wording | Nothing: stonks-bot's correlation asks for 30 shared returns (`data/correlation.MIN_OVERLAP`), and the rest is the terminal's own |
 
+### Taken from `upstream/main` (written in Python)
+
+| Idea | Upstream source | Where in ours | Commit |
+|---|---|---|---|
+| A blank reply asked for once more | `src/agents/recovery.ts` (1.0.0) | `agents/reply.py` | this commit |
+
 ## Next time
 
 ```bash
