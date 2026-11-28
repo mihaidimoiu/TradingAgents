@@ -19,7 +19,7 @@ what was taken, what was left out and what is ours. Update it in the same commit
 | `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 28 Nov 2026 | merged as `39503bd` |
 | `upstream/main` | `121265d` (v1.0.1) | 28 Nov 2026 | the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and 1.0.0 → 1.0.1 read; what was taken is listed below |
 | Open pull requests | #1735 | 28 Nov 2026 | taken and left out in the ledger below |
-| Fork code | `6c55c8e` | 28 Nov 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
+| Fork code | `4029e7f` | 28 Nov 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
 
 ### `upstream/main`, release by release
 
