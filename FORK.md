@@ -47,7 +47,7 @@ marked `sb`.
 | A session the size of an unadjusted split is named | `src/compute/risk.ts` (`SPLIT_LIKE`) | sb `analysis/price_risk.py`, `data/evidence_builder.py` | sb `d249eeb4` |
 | Dated crossings of the indicator lines | `specs/skills/technical-analysis`, `src/compute/indicators.ts` (`crossingsOf`) | sb `analysis/crossings.py` | sb `abff2efc` |
 | Returns taken after a pair's dates are matched | `src/compute/series.ts` (`align`) | sb `data/correlation.py` | sb `7cba93d8` |
-| OpenAI asked not to keep responses (`store: false`), as a setting, off by default | `src/models/hosted.ts` | `openai_store` in `default_config.py`, `llm_clients/factory.py` | this commit |
+| OpenAI asked not to keep responses (`store: false`), as a setting, off by default | `src/models/hosted.ts` | `openai_store` in `default_config.py`, `llm_clients/factory.py` | `4029e7f` |
 | Model ids and prices the catalogue lists | `src/models/catalog.ts` | sb `llm_models.yaml` (prices from the providers' own pages) | sb `b69548e9` |
 
 Read and not taken, with the reason:
