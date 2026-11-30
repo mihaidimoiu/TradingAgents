@@ -19,7 +19,7 @@ what was taken, what was left out and what is ours. Update it in the same commit
 | `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 28 Nov 2026 | merged as `39503bd` |
 | `upstream/main` | `121265d` (v1.0.1) | 28 Nov 2026 | the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and 1.0.0 → 1.0.1 read; what was taken is listed below |
 | Open pull requests | #1735 | 28 Nov 2026 | taken and left out in the ledger below |
-| Fork code | `4029e7f` | 28 Nov 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
+| Fork code | `d082305` | 30 Nov 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
 
 ### `upstream/main`, release by release
 
@@ -95,6 +95,19 @@ Changes no upstream pull request carries. A merge or a port must keep each of th
 | Earnings: the EPS estimate trend, revisions and price targets; `include_next_report=False` | `dataflows/vendors/yahoo/earnings.py` | `e6ea026`, `f50d0ec` |
 | SEC EDGAR statements one row per period, with our cutoff: facts filed before `as_of` | `dataflows/vendors/sec_edgar.py` | `5d34860` |
 | A caller's tool node stays its own when the result budget is off | `graph/` | `a5e8606` |
+| "Today" is UTC's: the future-date refusal, "historical", the OHLCV cache's day, SEC's default date and the CLI's | `dataflows/date_window.py` (`get_current_date`), `vendors/yahoo/ohlcv.py` (`_utc_now`), `cli/` | `d082305` |
+| A symbol already Yahoo's skips the alias table (`as_given=True`), so the share WTI is not asked as the future CL=F: `get_fundamentals`, the three statements, `get_insider_transactions`, `get_earnings_context`, `get_fund_profile`, `get_news_yfinance` | `dataflows/symbols.py` (`normalize_symbol`), `vendors/yahoo/` | `d082305` |
+| The Jev gate's TypeSafe key from `api_key_for("typesafe")` when the config has one, never then the environment's (`TYPESAFE_API_KEY` only without it); each answered judgement carries the reply's `model` and `usage` for the caller to meter; `jev_screen(api_key=)`; `ask_system_one` returns a `SystemOneReply` | `agents/debate_gate.py`, `agents/post_screen.py` | `d082305` |
+
+### What stonks-bot changes when its pin reaches `d082305`
+
+- Pass `as_given=True` to the fork's Yahoo tools (the `YAHOO` vendor in `data/sources.py`) and drop `remapped`'s
+  refusal; the check in `tests/test_upstream_contract.py` moves with it.
+- Delete the host-clock refusal of P-12 (`pipeline/run.py`, "this server's local date"): the fork's "today" is
+  UTC's.
+- Put a `typesafe` key in the KeyRing; refuse a gated run without one before anything is spent (the ring's
+  refusal raises from `jev_debate_gate`); meter each verdict's `usage` at TypeSafe's price; pass the ring's key
+  to `jev_screen`.
 
 ## Ledger
 
@@ -127,7 +140,7 @@ change carries ("—": came with the release merge).
 | #1494 (part) | Claude structured output as JSON schema | open | adapted | `5dd1b6a` | |
 | #1489/#1658 | retry once on a structured parse to nothing | open | ported | `b1aefcb` | |
 | #1491 | OpenAI service tier (Flex) | open | ported | `9383af7` | off unless set |
-| #1404 | Jev debate gate | open | ported | `a21244f` | off by default |
+| #1404 | Jev debate gate | open | ported | `a21244f`, `d082305` | off by default; its key from `api_key_for`, its usage on the verdict (ours) |
 | #1513 | rating at the current price | open | cherry-picked | `50d28e3` | |
 | #1509 | portfolio context refuses NaN | re-landed in v0.7.1 | release | — | |
 | #1504 | a missing price row is not a holiday | open | cherry-picked | `535cef6` | |
