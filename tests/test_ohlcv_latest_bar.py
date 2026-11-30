@@ -24,9 +24,8 @@ from tradingagents.dataflows.vendors.yahoo import ohlcv
 
 
 def _stamp(path, ts):
-    """Set ``path``'s mtime to the wall-clock ``ts``, read back in local time as
-    the cache does. A naive ``pd.Timestamp.timestamp()`` would be taken as UTC."""
-    t = ts.to_pydatetime().timestamp()
+    """Set ``path``'s mtime to ``ts`` by UTC, as the cache reads it back."""
+    t = ts.tz_localize("UTC").timestamp()
     os.utime(path, (t, t))
 
 # --- date normalization -----------------------------------------------------
@@ -99,7 +98,7 @@ def _run_load(monkeypatch, tmp_path, frame, curr_date):
     """Drive load_ohlcv against a pre-seeded cache frame (no network)."""
     monkeypatch.setattr(ohlcv, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
     today = pd.Timestamp(curr_date)
-    monkeypatch.setattr(ohlcv.pd.Timestamp, "today", staticmethod(lambda: today))
+    monkeypatch.setattr(ohlcv, "_utc_now", lambda: today)
     cache_file = tmp_path / "AAPL-YFin-data.csv"
     cache_file.write_text(frame.to_csv(index=False))
     _stamp(cache_file, today)
@@ -195,7 +194,7 @@ def test_the_snapshot_does_not_present_a_filled_price_as_reported(monkeypatch, t
     })
     today = pd.Timestamp("2026-05-08 12:00")
     monkeypatch.setattr(ohlcv, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
-    monkeypatch.setattr(ohlcv.pd.Timestamp, "today", staticmethod(lambda: today))
+    monkeypatch.setattr(ohlcv, "_utc_now", lambda: today)
     cache = tmp_path / "AAPL-YFin-data.csv"
     cache.write_text(frame.to_csv(index=False))
     _stamp(cache, today)

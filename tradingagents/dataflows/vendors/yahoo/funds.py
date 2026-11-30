@@ -38,9 +38,11 @@ def _get(read):
 def get_fund_profile(
     ticker: Annotated[str, "ETF ticker symbol"],
     as_of_date: Annotated[str, "analysis date in YYYY-MM-DD format"] = None,
+    *,
+    as_given: Annotated[bool, "the ticker is Yahoo's already (normalize_symbol)"] = False,
 ) -> str:
     """The fund's category, costs, asset mix, sector weights, top holdings and their concentration."""
-    canonical = normalize_symbol(ticker)
+    canonical = normalize_symbol(ticker, as_given=as_given)
     today = get_current_date()
     if as_of_date and as_of_date < today:
         return (f"# Fund profile for {canonical}\n\nWithheld for {as_of_date}: yfinance serves the "

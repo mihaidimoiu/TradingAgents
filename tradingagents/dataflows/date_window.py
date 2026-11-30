@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 
 def to_utc(dt: datetime) -> datetime:
@@ -33,8 +33,8 @@ def in_window(pub_dt: datetime | None, start_dt: datetime, end_dt: datetime) -> 
 
 
 def get_current_date() -> str:
-    """Today's date, YYYY-MM-DD."""
-    return date.today().strftime("%Y-%m-%d")
+    """Today's date by UTC, YYYY-MM-DD: the date a run is checked against, whatever the host's zone."""
+    return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
 def is_historical(run_date) -> bool:

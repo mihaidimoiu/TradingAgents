@@ -36,6 +36,12 @@ class TestNormalizeSymbol(unittest.TestCase):
         self.assertEqual(normalize_symbol("GBPJPY"), "GBPJPY=X")
         self.assertEqual(normalize_symbol("eurusd"), "EURUSD=X")
 
+    def test_a_symbol_given_as_yahoos_skips_every_rule(self):
+        for sym in ("WTI", "GOLD", "SPX", "BTCUSD", "EURUSD", "700.HK", "600519.SH", "BRK-B"):
+            self.assertEqual(normalize_symbol(sym, as_given=True), sym)
+        self.assertEqual(normalize_symbol(" wti ", as_given=True), "WTI")
+        self.assertEqual(normalize_symbol("WTI"), "CL=F")
+
     def test_crypto_pairs_get_dash_usd(self):
         self.assertEqual(normalize_symbol("BTCUSD"), "BTC-USD")
         self.assertEqual(normalize_symbol("ETHUSD"), "ETH-USD")

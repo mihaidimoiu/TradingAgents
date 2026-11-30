@@ -79,7 +79,9 @@ def _standard_free_cash_flow(canonical):
 
 def get_fundamentals(
     ticker: Annotated[str, "ticker symbol of the company"],
-    as_of_date: Annotated[str, "analysis date in YYYY-MM-DD format"] = None
+    as_of_date: Annotated[str, "analysis date in YYYY-MM-DD format"] = None,
+    *,
+    as_given: Annotated[bool, "the ticker is Yahoo's already (normalize_symbol)"] = False,
 ):
     """Get company fundamentals overview from yfinance.
 
@@ -87,7 +89,7 @@ def get_fundamentals(
     past ``as_of_date`` withholds it through the shared point-in-time guard
     (``date_window.withhold_live_profile``, #1300).
     """
-    canonical = normalize_symbol(ticker)
+    canonical = normalize_symbol(ticker, as_given=as_given)
 
     # Guard before the request: the response would only be discarded, and the
     # answer does not depend on it.
@@ -179,9 +181,9 @@ def get_fundamentals(
     return f"# Company Fundamentals for {canonical}\n\n" + "\n".join(lines)
 
 
-def _statement(ticker, freq, as_of_date, title, quarterly_attr, annual_attr) -> str:
+def _statement(ticker, freq, as_of_date, title, quarterly_attr, annual_attr, as_given) -> str:
     """One financial statement as CSV, for a run dated today."""
-    canonical = normalize_symbol(ticker)
+    canonical = normalize_symbol(ticker, as_given=as_given)
     withheld = withhold_undated_statements(as_of_date, canonical, title)
     if withheld:
         return withheld
@@ -196,36 +198,46 @@ def _statement(ticker, freq, as_of_date, title, quarterly_attr, annual_attr) -> 
 def get_balance_sheet(
     ticker: Annotated[str, "ticker symbol of the company"],
     freq: Annotated[str, "frequency of data: 'annual' or 'quarterly'"] = "quarterly",
-    as_of_date: Annotated[str, "current date in YYYY-MM-DD format"] = None
+    as_of_date: Annotated[str, "current date in YYYY-MM-DD format"] = None,
+    *,
+    as_given: Annotated[bool, "the ticker is Yahoo's already (normalize_symbol)"] = False,
 ):
     """Get balance sheet data from yfinance."""
-    return _statement(ticker, freq, as_of_date, "Balance Sheet", "quarterly_balance_sheet", "balance_sheet")
+    return _statement(ticker, freq, as_of_date, "Balance Sheet", "quarterly_balance_sheet", "balance_sheet",
+                      as_given)
 
 
 def get_cashflow(
     ticker: Annotated[str, "ticker symbol of the company"],
     freq: Annotated[str, "frequency of data: 'annual' or 'quarterly'"] = "quarterly",
-    as_of_date: Annotated[str, "current date in YYYY-MM-DD format"] = None
+    as_of_date: Annotated[str, "current date in YYYY-MM-DD format"] = None,
+    *,
+    as_given: Annotated[bool, "the ticker is Yahoo's already (normalize_symbol)"] = False,
 ):
     """Get cash flow data from yfinance."""
-    return _statement(ticker, freq, as_of_date, "Cash Flow", "quarterly_cashflow", "cashflow")
+    return _statement(ticker, freq, as_of_date, "Cash Flow", "quarterly_cashflow", "cashflow", as_given)
 
 
 def get_income_statement(
     ticker: Annotated[str, "ticker symbol of the company"],
     freq: Annotated[str, "frequency of data: 'annual' or 'quarterly'"] = "quarterly",
-    as_of_date: Annotated[str, "current date in YYYY-MM-DD format"] = None
+    as_of_date: Annotated[str, "current date in YYYY-MM-DD format"] = None,
+    *,
+    as_given: Annotated[bool, "the ticker is Yahoo's already (normalize_symbol)"] = False,
 ):
     """Get income statement data from yfinance."""
-    return _statement(ticker, freq, as_of_date, "Income Statement", "quarterly_income_stmt", "income_stmt")
+    return _statement(ticker, freq, as_of_date, "Income Statement", "quarterly_income_stmt", "income_stmt",
+                      as_given)
 
 
 def get_insider_transactions(
     ticker: Annotated[str, "ticker symbol of the company"],
     as_of_date: Annotated[str | None, "analysis date, yyyy-mm-dd"] = None,
+    *,
+    as_given: Annotated[bool, "the ticker is Yahoo's already (normalize_symbol)"] = False,
 ):
     """Get insider transactions data from yfinance, for a run dated today."""
-    canonical = normalize_symbol(ticker)
+    canonical = normalize_symbol(ticker, as_given=as_given)
     withheld = withhold_undisclosed_trades(as_of_date, canonical)
     if withheld:
         return withheld

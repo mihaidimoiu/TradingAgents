@@ -21,6 +21,7 @@ from pydantic import Field
 from tradingagents.agents import context, debate_gate, schemas
 from tradingagents.agents.analysts import sentiment_analyst
 from tradingagents.agents.calculator import ROUNDS, calculate
+from tradingagents.agents.post_screen import SystemOneReply
 from tradingagents.dataflows import router
 from tradingagents.dataflows.vendors.yahoo import market as yahoo_market, snapshot
 from tradingagents.default_config import DEFAULT_CONFIG
@@ -448,7 +449,8 @@ def test_the_memory_step_reads_lessons_as_of_the_trade_date_and_settles_once(tmp
 @pytest.mark.unit
 def test_a_converged_debate_ends_at_the_gate_and_the_verdict_is_heard(tmp_path, monkeypatch, offline):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
-    monkeypatch.setattr(debate_gate, "system_one", lambda state, questions: {"decision_ready": {"noul": 0.9}})
+    monkeypatch.setattr(debate_gate, "ask_system_one", lambda state, questions, api_key: SystemOneReply(
+        {"decision_ready": {"noul": 0.9}}))
     verdicts = []
     graph = _graph(tmp_path, monkeypatch, ScriptedModel(), on_debate_gate=verdicts.append,
                    max_debate_rounds=3, jev_debate_gate=True)
@@ -467,7 +469,7 @@ def test_the_gate_is_never_asked_unless_enabled_with_a_key(tmp_path, monkeypatch
     else:
         monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
     asked = []
-    monkeypatch.setattr(debate_gate, "system_one", lambda *a: asked.append(a))
+    monkeypatch.setattr(debate_gate, "ask_system_one", lambda *a, **k: asked.append(a))
     graph = _graph(tmp_path, monkeypatch, ScriptedModel(), max_debate_rounds=2, jev_debate_gate=enabled)
 
     state, _ = graph.propagate("NVDA", TRADE_DATE)

@@ -177,9 +177,10 @@ def get_earnings_context(
     as_of_date: Annotated[str, "analysis date in YYYY-MM-DD format"] = None,
     *,
     include_next_report: Annotated[bool, "False for a caller that dates the next report itself"] = True,
+    as_given: Annotated[bool, "the ticker is Yahoo's already (normalize_symbol)"] = False,
 ) -> str:
     """The next report and whether it is near, consensus and its revisions, price targets, surprises."""
-    canonical = normalize_symbol(ticker)
+    canonical = normalize_symbol(ticker, as_given=as_given)
     today = get_current_date()
     day = pd.Timestamp(as_of_date or today)
     live = (as_of_date or today) >= today

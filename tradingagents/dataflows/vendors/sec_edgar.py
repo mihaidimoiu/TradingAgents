@@ -22,13 +22,14 @@ import logging
 import math
 import os
 import time
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 import requests
 
 from tradingagents import __version__
 from tradingagents.dataflows.config import get_config
+from tradingagents.dataflows.date_window import get_current_date
 from tradingagents.dataflows.errors import NoMarketDataError, VendorUnavailableError
 from tradingagents.dataflows.files import replace_file
 
@@ -197,7 +198,7 @@ def _as_of(facts: dict, tags: tuple[str, ...], as_of_date: str, spans: tuple[tup
 
 
 def _statement(kind: str, ticker: str, freq: str, as_of_date: str, title: str) -> str:
-    as_of_date = as_of_date or datetime.now().strftime("%Y-%m-%d")
+    as_of_date = as_of_date or get_current_date()
     cik = cik_for(ticker)
     if cik is None:
         raise NoMarketDataError(ticker, ticker, "not a US SEC filer")

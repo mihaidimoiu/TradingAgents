@@ -20,9 +20,8 @@ STALE = ohlcv.OHLCV_CACHE_TTL_SECONDS + 60
 
 
 def _stamp(path, ts):
-    """Set ``path``'s mtime to the wall-clock ``ts``, read back in local time as
-    the cache does. A naive ``pd.Timestamp.timestamp()`` would be taken as UTC."""
-    t = ts.to_pydatetime().timestamp()
+    """Set ``path``'s mtime to ``ts`` by UTC, as the cache reads it back."""
+    t = ts.tz_localize("UTC").timestamp()
     os.utime(path, (t, t))
 
 
@@ -36,7 +35,7 @@ def _write(tmp_path, name="AAPL-YFin-data.csv", age_seconds=0.0, last_date="2026
 
 def _load(tmp_path, monkeypatch, curr_date, download):
     monkeypatch.setattr(ohlcv, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
-    monkeypatch.setattr(ohlcv.pd.Timestamp, "today", staticmethod(lambda: NOW))
+    monkeypatch.setattr(ohlcv, "_utc_now", lambda: NOW)
     monkeypatch.setattr(ohlcv.yf, "Ticker", lambda symbol: SimpleNamespace(history=download))
     return ohlcv.load_ohlcv("AAPL", curr_date)
 
@@ -105,7 +104,7 @@ def test_one_cache_file_per_symbol_across_days(tmp_path, monkeypatch):
 
     for day in ("2026-07-18 10:00", "2026-07-19 10:00", "2026-07-20 10:00"):
         now = pd.Timestamp(day)
-        monkeypatch.setattr(ohlcv.pd.Timestamp, "today", staticmethod(lambda now=now: now))
+        monkeypatch.setattr(ohlcv, "_utc_now", lambda now=now: now)
         ohlcv.load_ohlcv("AAPL", "2026-07-17")
         written = list(tmp_path.glob("AAPL-*.csv"))
         _stamp(written[0], now)
@@ -121,7 +120,7 @@ def test_backtest_window_anchors_at_as_of_date(tmp_path, monkeypatch):
     """A run analyzing 2021-12-25 needs 2017-2021 history for the 200 SMA;
     anchoring the window at today left it with only the tail (#1679)."""
     monkeypatch.setattr(ohlcv, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
-    monkeypatch.setattr(ohlcv.pd.Timestamp, "today", staticmethod(lambda: pd.Timestamp("2026-11-11")))
+    monkeypatch.setattr(ohlcv, "_utc_now", lambda: pd.Timestamp("2026-11-11"))
     spans = []
 
     def fake_history(self=None, *a, start=None, end=None, **k):
@@ -142,7 +141,7 @@ def test_young_listing_does_not_refetch_forever(tmp_path, monkeypatch):
     """A 2026 IPO has no 2021 rows: after the first fetch the recorded span
     settles it — the next same-day request must not download again."""
     monkeypatch.setattr(ohlcv, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
-    monkeypatch.setattr(ohlcv.pd.Timestamp, "today", staticmethod(lambda: pd.Timestamp("2026-11-11")))
+    monkeypatch.setattr(ohlcv, "_utc_now", lambda: pd.Timestamp("2026-11-11"))
     calls = []
 
     def fake_history(*a, start=None, end=None, **k):
@@ -164,7 +163,7 @@ def test_backtest_cache_still_serves_a_current_day_request(tmp_path, monkeypatch
     """The span covers both endpoints, so one file serves backtest and
     current-day runs without a refetch in between."""
     monkeypatch.setattr(ohlcv, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
-    monkeypatch.setattr(ohlcv.pd.Timestamp, "today", staticmethod(lambda: pd.Timestamp("2026-11-11")))
+    monkeypatch.setattr(ohlcv, "_utc_now", lambda: pd.Timestamp("2026-11-11"))
     calls = []
 
     def fake_history(*a, start=None, end=None, **k):

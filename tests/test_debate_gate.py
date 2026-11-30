@@ -8,11 +8,18 @@ from unittest.mock import patch
 import pytest
 
 from tradingagents.agents.debate_gate import DebateGateVerdict, jev_debate_gate
-from tradingagents.agents.post_screen import TypeSafeError
+from tradingagents.agents.post_screen import SystemOneReply, TypeSafeError
 from tradingagents.default_config import build_default_config
 from tradingagents.graph.conditional_logic import ConditionalLogic
 
 ENABLED = {"jev_debate_gate": True}
+ASK = "tradingagents.agents.debate_gate.ask_system_one"
+
+
+def _replying(*scores: float):
+    """A stand-in for ``ask_system_one`` answering ``scores`` in turn."""
+    replies = iter(SystemOneReply({"decision_ready": {"noul": s}}) for s in scores)
+    return lambda state, questions, api_key: next(replies)
 
 
 def _state(count: int, current: str = "Bull researcher: x") -> dict:
@@ -86,12 +93,12 @@ def test_factory_disabled_returns_none_even_with_a_key(monkeypatch):
 def test_factory_gate_maps_answers_to_bool(monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
 
-    def fake_system_one(state, questions):
+    def fake_ask(state, questions, api_key):
         assert "decision_ready" in questions
         assert state["rounds_completed"] == 1
-        return {"decision_ready": {"noul": 0.9}}
+        return SystemOneReply({"decision_ready": {"noul": 0.9}})
 
-    with patch("tradingagents.agents.debate_gate.system_one", fake_system_one):
+    with patch(ASK, fake_ask):
         gate = jev_debate_gate(ENABLED)
         assert gate is not None
         assert gate(_debate()) is True
@@ -100,7 +107,7 @@ def test_factory_gate_maps_answers_to_bool(monkeypatch):
 @pytest.mark.unit
 def test_factory_gate_degrades_on_error(monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
-    with patch("tradingagents.agents.debate_gate.system_one", side_effect=TypeSafeError("HTTP 500")):
+    with patch(ASK, side_effect=TypeSafeError("HTTP 500")):
         assert jev_debate_gate(ENABLED)(_debate()) is None
 
 
@@ -120,9 +127,7 @@ def test_gate_is_off_by_default(monkeypatch):
 def test_each_judgement_is_reported(monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
     verdicts: list[DebateGateVerdict] = []
-    answers = iter([{"decision_ready": {"noul": 0.4}}, {"decision_ready": {"noul": 0.8}}])
-
-    with patch("tradingagents.agents.debate_gate.system_one", lambda state, questions: next(answers)):
+    with patch(ASK, _replying(0.4, 0.8)):
         gate = jev_debate_gate(ENABLED, on_verdict=verdicts.append)
         assert gate(_debate(2)) is False
         assert gate(_debate(4)) is True
@@ -138,7 +143,7 @@ def test_a_failed_judgement_is_reported_without_a_score(monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
     verdicts: list[DebateGateVerdict] = []
 
-    with patch("tradingagents.agents.debate_gate.system_one", side_effect=TypeSafeError("HTTP 500")):
+    with patch(ASK, side_effect=TypeSafeError("HTTP 500")):
         jev_debate_gate(ENABLED, on_verdict=verdicts.append)(_debate())
 
     assert verdicts == [DebateGateVerdict(round=1, score=None, stop=False, failure="HTTP 500")]
@@ -149,13 +154,74 @@ def test_only_the_tail_of_each_side_leaves_the_machine(monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
     sent = {}
 
-    def fake_system_one(state, questions):
+    def fake_ask(state, questions, api_key):
         sent.update(state)
-        return {"decision_ready": {"noul": 0.1}}
+        return SystemOneReply({"decision_ready": {"noul": 0.1}})
 
-    with patch("tradingagents.agents.debate_gate.system_one", fake_system_one):
+    with patch(ASK, fake_ask):
         jev_debate_gate(ENABLED)(_debate(bull="B" * 10_000 + "end", bear="short"))
 
     assert set(sent) == {"rounds_completed", "bull_argument", "bear_argument"}
     assert len(sent["bull_argument"]) == 4000 and sent["bull_argument"].endswith("end")
     assert sent["bear_argument"] == "short"
+
+
+@pytest.mark.unit
+def test_the_key_rings_key_is_sent_not_the_environments(monkeypatch):
+    monkeypatch.setenv("TYPESAFE_API_KEY", "server-key")
+    asked, keys = [], []
+
+    def fake_ask(state, questions, api_key):
+        keys.append(api_key)
+        return SystemOneReply({"decision_ready": {"noul": 0.1}})
+
+    config = {**ENABLED, "api_key_for": lambda provider: asked.append(provider) or "org-key"}
+    with patch(ASK, fake_ask):
+        jev_debate_gate(config)(_debate())
+
+    assert asked == ["typesafe"] and keys == ["org-key"]
+
+
+@pytest.mark.unit
+def test_a_key_ring_without_typesafe_never_reaches_the_environments_key(monkeypatch):
+    monkeypatch.setenv("TYPESAFE_API_KEY", "server-key")
+    assert jev_debate_gate({**ENABLED, "api_key_for": lambda provider: None}) is None
+
+
+@pytest.mark.unit
+def test_without_a_key_ring_the_environments_key_is_sent(monkeypatch):
+    monkeypatch.setenv("TYPESAFE_API_KEY", "server-key")
+    keys = []
+
+    def fake_ask(state, questions, api_key):
+        keys.append(api_key)
+        return SystemOneReply({"decision_ready": {"noul": 0.1}})
+
+    with patch(ASK, fake_ask):
+        jev_debate_gate(ENABLED)(_debate())
+
+    assert keys == ["server-key"]
+
+
+@pytest.mark.unit
+def test_a_ring_that_refuses_typesafe_refuses_the_gate(monkeypatch):
+    monkeypatch.setenv("TYPESAFE_API_KEY", "server-key")
+
+    def refuse(provider):
+        raise PermissionError(f"no {provider} key")
+
+    with pytest.raises(PermissionError, match="no typesafe key"):
+        jev_debate_gate({**ENABLED, "api_key_for": refuse})
+
+
+@pytest.mark.unit
+def test_an_answered_judgement_carries_the_replys_model_and_usage(monkeypatch):
+    monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
+    verdicts: list[DebateGateVerdict] = []
+    reply = SystemOneReply({"decision_ready": {"noul": 0.9}}, "jev-1.13.0", {"input_tokens": 296, "output_tokens": 20})
+
+    with patch(ASK, lambda state, questions, api_key: reply):
+        jev_debate_gate(ENABLED, on_verdict=verdicts.append)(_debate())
+
+    assert verdicts == [DebateGateVerdict(round=1, score=0.9, stop=True, model="jev-1.13.0",
+                                          usage={"input_tokens": 296, "output_tokens": 20})]

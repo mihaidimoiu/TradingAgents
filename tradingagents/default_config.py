@@ -152,7 +152,8 @@ def build_default_config() -> dict:
         # Debate and discussion settings
         "max_debate_rounds": 1,
         # Let Jev end a converged bull/bear debate before max_debate_rounds
-        # (needs TYPESAFE_API_KEY; fixed rounds otherwise). See agents/debate_gate.py.
+        # (needs a TypeSafe key: api_key_for("typesafe") when set, else
+        # TYPESAFE_API_KEY; fixed rounds otherwise). See agents/debate_gate.py.
         "jev_debate_gate": False,
         "max_risk_discuss_rounds": 1,
         "max_recur_limit": 100,

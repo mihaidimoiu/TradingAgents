@@ -101,8 +101,13 @@ def _normalize_crypto(s: str) -> str | None:
     return f"{base}-USD" if base else None
 
 
-def normalize_symbol(raw: str) -> str:
+def normalize_symbol(raw: str, *, as_given: bool = False) -> str:
     """Map a user/broker symbol to its canonical Yahoo Finance symbol.
+
+    ``as_given=True`` is for a caller whose symbol is Yahoo's already: it is
+    only upper-cased, no rule applied. The alias table reads some listed
+    shares' tickers as other instruments (W&T Offshore's WTI as the crude
+    future), which a caller that knows what it holds must skip.
 
     Resolution order (first match wins):
       1. Explicit alias table (metals, energy, index CFDs).
@@ -123,6 +128,8 @@ def normalize_symbol(raw: str) -> str:
         return raw
 
     s = raw.strip().upper()
+    if as_given:
+        return s
     # Broker CFD/qualifier suffixes Yahoo never uses.
     s = s.rstrip("+")
 

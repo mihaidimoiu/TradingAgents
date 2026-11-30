@@ -94,6 +94,8 @@ def get_news_yfinance(
     ticker: str,
     start_date: str,
     end_date: str,
+    *,
+    as_given: bool = False,
 ) -> str:
     """News about ``ticker`` published in the window, from Yahoo Finance.
 
@@ -101,13 +103,14 @@ def get_news_yfinance(
     the articles tagged with the symbol; when it has none, or neither answers,
     Yahoo news is unavailable, which is not an absence of news, and a configured
     next vendor is tried. Search results are a sample, so finding none in the
-    window never reads as "no news".
+    window never reads as "no news". ``as_given``: the ticker is Yahoo's
+    already (``normalize_symbol``).
     """
     article_limit = get_config()["news_article_limit"]
     # Query Yahoo with the canonical symbol, like every other yfinance path —
     # a raw broker/forex/crypto alias (XAUUSD, BTCUSD) otherwise silently
     # returns no news. Keep the user's ticker in the report header.
-    canonical = normalize_symbol(ticker)
+    canonical = normalize_symbol(ticker, as_given=as_given)
     resolved = "" if canonical == ticker else f" (resolved to {canonical})"
     subject = f"news for {ticker}{resolved}"
     try:

@@ -1,7 +1,7 @@
 """Unattended CLI runs: flags answer the per-run questions, and a run with no
 terminal stops up front, naming what to set, instead of waiting on a prompt."""
 
-import datetime
+from unittest.mock import patch
 
 import pytest
 import typer
@@ -30,9 +30,9 @@ class TestFlagValues:
 
     def test_a_date_must_be_a_past_or_present_day(self):
         assert prompts.parse_analysis_date("2026-09-23") == "2026-09-23"
-        tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
-        with pytest.raises(ValueError, match="future"):
-            prompts.parse_analysis_date(tomorrow)
+        with patch.object(prompts, "get_current_date", return_value="2026-09-23"), \
+                pytest.raises(ValueError, match="future"):
+            prompts.parse_analysis_date("2026-09-24")
         with pytest.raises(ValueError, match="YYYY-MM-DD"):
             prompts.parse_analysis_date("23/09/2026")
 

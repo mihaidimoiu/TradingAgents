@@ -68,6 +68,29 @@ def test_sends_the_documented_request_and_returns_the_answers(post):
 
 
 @pytest.mark.unit
+def test_the_callers_key_is_sent_and_the_reply_carries_its_model_and_usage(post):
+    post.queue.append(_ok())
+
+    reply = typesafe.ask_system_one("s", QUESTIONS, api_key="org-key")
+
+    assert post[0][1]["headers"]["Authorization"] == "Bearer org-key"
+    assert reply == typesafe.SystemOneReply(ANSWERS, "jev-1.13.0", {"input_tokens": 296, "output_tokens": 20})
+
+
+@pytest.mark.unit
+def test_a_reply_without_usage_has_none(post):
+    post.queue.append(_Response(200, {"answers": ANSWERS, "usage": "n/a"}))
+    assert typesafe.ask_system_one("s", QUESTIONS) == typesafe.SystemOneReply(ANSWERS, None, {})
+
+
+@pytest.mark.unit
+def test_a_screen_with_the_callers_key_needs_no_environment_key(monkeypatch):
+    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
+    monkeypatch.setattr(typesafe, "resolve_instrument_identity", lambda ticker: {})
+    assert typesafe.jev_screen("AAPL", api_key="org-key") is not None
+
+
+@pytest.mark.unit
 def test_the_model_follows_the_sdk_environment(post, monkeypatch):
     monkeypatch.setenv("TYPESAFE_DEFAULT_MODEL", "jev-1.13.0")
     post.queue.append(_ok())

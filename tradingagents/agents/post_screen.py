@@ -16,7 +16,9 @@ import logging
 import os
 import random
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
 
 import requests
 
@@ -65,9 +67,25 @@ class TypeSafeError(Exception):
     """A System One request that did not produce answers."""
 
 
-def system_one(state, questions: dict) -> dict[str, dict]:
-    """Ask ``questions`` about ``state``; return the answers keyed by question name.
+@dataclass(frozen=True)
+class SystemOneReply:
+    """System One's answers keyed by question name, the model that gave them, and what the reply cost."""
 
+    answers: dict[str, dict]
+    model: str | None = None
+    # The reply's own token counts (``input_tokens``, ``output_tokens``); empty when it gave none.
+    usage: Mapping[str, int] = field(default_factory=dict)
+
+
+def system_one(state, questions: dict, *, api_key: str | None = None) -> dict[str, dict]:
+    """``ask_system_one``'s answers alone."""
+    return ask_system_one(state, questions, api_key=api_key).answers
+
+
+def ask_system_one(state, questions: dict, *, api_key: str | None = None) -> SystemOneReply:
+    """Ask ``questions`` about ``state``.
+
+    ``api_key`` is the caller's TypeSafe key; None reads ``TYPESAFE_API_KEY``.
     Rate-limit and overload responses and dropped connections are retried with
     backoff, honouring ``Retry-After``; any other failure raises
     ``TypeSafeError`` at once.
@@ -77,7 +95,7 @@ def system_one(state, questions: dict) -> dict[str, dict]:
         "model": os.environ.get("TYPESAFE_DEFAULT_MODEL") or _DEFAULT_MODEL,
         "questions": questions,
     }
-    headers = {"Authorization": f"Bearer {os.environ.get('TYPESAFE_API_KEY', '')}"}
+    headers = {"Authorization": f"Bearer {api_key or os.environ.get('TYPESAFE_API_KEY', '')}"}
     backoff, retry_after = 1.0, None
     for attempt in range(_ATTEMPTS):
         if attempt:
@@ -91,7 +109,7 @@ def system_one(state, questions: dict) -> dict[str, dict]:
                 continue
             break
         if response.status_code == 200:
-            return _answers(response, questions)
+            return _reply(response, questions)
         failure, retry_after = f"HTTP {response.status_code}", _retry_after(response)
         if response.status_code not in _RETRY_STATUSES:
             break
@@ -105,13 +123,17 @@ def _retry_after(response) -> float | None:
         return None
 
 
-def _answers(response, questions: dict) -> dict[str, dict]:
+def _reply(response, questions: dict) -> SystemOneReply:
     try:
         payload = response.json()
         answers = payload["answers"]
         if all(answers[q]["type"] == spec["type"] for q, spec in questions.items()):
             logger.debug("TypeSafe answered with %s", payload.get("model"))
-            return answers
+            usage = payload.get("usage")
+            counts = ({k: v for k, v in usage.items() if isinstance(v, int) and not isinstance(v, bool)}
+                      if isinstance(usage, dict) else {})
+            model = payload.get("model")
+            return SystemOneReply(answers, model if isinstance(model, str) else None, counts)
     except (ValueError, KeyError, TypeError):
         pass
     raise TypeSafeError("malformed response")
@@ -130,20 +152,22 @@ def _url() -> str:
     return base.rstrip("/") + "/v1/systemone"
 
 
-def jev_screen(ticker: str):
+def jev_screen(ticker: str, *, api_key: str | None = None):
     """A post screen for the social fetchers, or None without a TypeSafe key.
 
-    The screen takes the post texts and returns one keep flag per post and a
-    note line for the top of the source's block.
+    ``api_key`` is the caller's key; None reads ``TYPESAFE_API_KEY``. The screen
+    takes the post texts and returns one keep flag per post and a note line for
+    the top of the source's block.
     """
-    if not os.environ.get("TYPESAFE_API_KEY"):
+    api_key = api_key or os.environ.get("TYPESAFE_API_KEY")
+    if not api_key:
         return None
     name = resolve_instrument_identity(ticker).get("company_name")
     instrument = f"{name} ({ticker})" if name else ticker
 
     def screen(posts: list[str]) -> tuple[list[bool], str]:
         try:
-            answers = _ask_each(instrument, posts)
+            answers = _ask_each(instrument, posts, api_key)
             keep = [a["about"]["noul"] >= _OFF_TOPIC_BELOW for a in answers]
             stances = [_stance(a["stance"]) for a, kept in zip(answers, keep, strict=True) if kept]
         except (KeyError, TypeError):
@@ -164,14 +188,14 @@ def _unscreened(instrument: str, posts: list[str], failure: str) -> tuple[list[b
     return [True] * len(posts), f"<Jev screening unavailable ({failure}); posts are unscreened>"
 
 
-def _ask_each(instrument: str, posts: list[str]) -> list[dict]:
+def _ask_each(instrument: str, posts: list[str], api_key: str) -> list[dict]:
     """One request per post. The first failure raises at once: requests not yet
     sent are cancelled, and those in flight finish in the background unread."""
     answers: list = [None] * len(posts)
     pool = ThreadPoolExecutor(max_workers=_WORKERS)
     try:
         futures = {
-            pool.submit(system_one, {"instrument": instrument, "post": post}, QUESTIONS): i
+            pool.submit(system_one, {"instrument": instrument, "post": post}, QUESTIONS, api_key=api_key): i
             for i, post in enumerate(posts)
         }
         for future in as_completed(futures):

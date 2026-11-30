@@ -5,11 +5,16 @@ the news path: a broker symbol like XAUUSD must resolve to the same Yahoo symbol
 (GC=F) that the price path uses, so identity, realized-return, and news lookups
 hit the right instrument instead of failing/mismatching.
 """
+import contextlib
+
 import pandas as pd
+import pytest
+import yfinance as yf
 
 import tradingagents.agents.context as au
 import tradingagents.dataflows.vendors.yahoo.market as yahoo_market
 import tradingagents.dataflows.vendors.yahoo.news as ynews
+from tradingagents.dataflows.router import VENDOR_METHODS
 from tradingagents.memory import settlement
 
 
@@ -84,3 +89,35 @@ def test_news_lookup_normalizes_symbol(monkeypatch):
     assert seen["searched"] == "GC=F"
     assert "XAUUSD" in out            # the user's ticker stays in the report
     assert "GC=F" in out              # provenance noted
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("method, extra", [
+    ("get_fundamentals", {}),
+    ("get_balance_sheet", {}),
+    ("get_cashflow", {}),
+    ("get_income_statement", {}),
+    ("get_insider_transactions", {}),
+    ("get_earnings_context", {}),
+    ("get_fund_profile", {}),
+    ("get_news", {"start_date": "2026-01-01", "end_date": "2026-01-31"}),
+])
+def test_a_yahoo_tool_asks_a_symbol_given_as_yahoos_as_itself(monkeypatch, method, extra):
+    """The NYSE share WTI is not the crude future the alias table reads it as."""
+    asked = []
+
+    def refuse(symbol, **k):
+        asked.append(symbol)
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(yf, "Ticker", refuse)
+    monkeypatch.setattr(yf, "Search", refuse)
+    tool = VENDOR_METHODS[method]["yfinance"]
+
+    with contextlib.suppress(Exception):
+        tool("WTI", **extra)
+    assert asked and set(asked) == {"CL=F"}
+    asked.clear()
+    with contextlib.suppress(Exception):
+        tool("WTI", **extra, as_given=True)
+    assert asked and set(asked) == {"WTI"}

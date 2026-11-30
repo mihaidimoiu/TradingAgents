@@ -143,16 +143,21 @@ def _assert_ohlcv_not_stale(
         )
 
 
+def _utc_now() -> pd.Timestamp:
+    """Now by UTC, naive: the clock ``date_window.get_current_date`` dates a run by."""
+    return pd.Timestamp.now(tz="UTC").tz_localize(None)
+
+
 def _cache_is_fresh(data_file, as_of_dt, now) -> bool:
     """Whether the symbol's cached download can serve this request.
 
-    The file holds the download made on the day it was written, so it serves
-    only that day. A current-day request also refetches once the file is older
-    than the TTL: Yahoo publishes a partial daily candle during market hours,
-    whose ``Close`` is not the closing price, and row inspection cannot tell it
-    from a final one (#1150).
+    The file holds the download made on the (UTC) day it was written, so it
+    serves only that day. A current-day request also refetches once the file is
+    older than the TTL: Yahoo publishes a partial daily candle during market
+    hours, whose ``Close`` is not the closing price, and row inspection cannot
+    tell it from a final one (#1150).
     """
-    written = pd.Timestamp.fromtimestamp(os.path.getmtime(data_file))
+    written = pd.Timestamp.fromtimestamp(os.path.getmtime(data_file), tz="UTC").tz_localize(None)
     if written.date() != now.date():
         return False
     return as_of_dt.date() < now.date() or (now - written).total_seconds() <= OHLCV_CACHE_TTL_SECONDS
@@ -230,7 +235,7 @@ def load_ohlcv(symbol: str, as_of_date: str, fill_gaps: bool = True) -> pd.DataF
     # when as_of_date is the current day (#986). Look-ahead is still prevented by
     # the as_of_date filter below. The span covers both as_of_date and today so
     # one file serves a backtest run and a current-day run alike.
-    now = pd.Timestamp.today()
+    now = _utc_now()
     start_date = min(as_of_dt, now) - pd.DateOffset(years=5)
     start_str = start_date.strftime("%Y-%m-%d")
     end_str = (max(as_of_dt, now) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
