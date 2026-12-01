@@ -65,8 +65,17 @@ def _no_network(request, monkeypatch):
     def refuse(*args, **kwargs):
         raise OSError(f"test tried to reach the network: {args[1:] or kwargs}")
 
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    def loopback_only(original):
+        # On Windows asyncio builds its loop's self-pipe with socketpair(), which connects to 127.0.0.1.
+        def connect(sock, address, *args, **kwargs):
+            host = address[0] if isinstance(address, tuple) else None
+            if host in ("127.0.0.1", "::1"):
+                return original(sock, address, *args, **kwargs)
+            return refuse(sock, address)
+        return connect
+
+    monkeypatch.setattr(socket.socket, "connect", loopback_only(socket.socket.connect))
+    monkeypatch.setattr(socket.socket, "connect_ex", loopback_only(socket.socket.connect_ex))
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: refuse(None, *a))
     # yfinance's HTTP client is libcurl, which never touches Python's sockets.
     from curl_cffi import requests as curl_requests
