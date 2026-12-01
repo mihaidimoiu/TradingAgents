@@ -16,10 +16,10 @@ what was taken, what was left out and what is ours. Update it in the same commit
 
 | What | Read through | On | Result |
 |---|---|---|---|
-| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 28 Nov 2026 | merged as `39503bd` |
-| `upstream/main` | `121265d` (v1.0.1) | 28 Nov 2026 | the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and 1.0.0 → 1.0.1 read; what was taken is listed below |
-| Open pull requests | #1735 | 28 Nov 2026 | taken and left out in the ledger below |
-| Fork code | `d082305` | 30 Nov 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
+| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 1 Dec 2026 | merged as `39503bd`; nothing new since |
+| `upstream/main` | `121265d` (v1.0.1) | 1 Dec 2026 | nothing new since; the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and 1.0.0 → 1.0.1 read; what was taken is listed below |
+| Open pull requests | #1737 | 1 Dec 2026 | taken and left out in the ledger below |
+| Fork code | `af217ca` | 1 Dec 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
 
 ### `upstream/main`, release by release
 
@@ -68,7 +68,7 @@ git fetch upstream --tags
 git log --oneline 9fa1196..upstream/0.7.x          # anything here is merged: git merge upstream/0.7.x
 git log --oneline 121265d..upstream/main           # new releases on the TypeScript line
 git diff 121265d upstream/main -- CHANGELOG.md src/compute src/tools src/data src/agents   # read, never merge
-gh pr list -R TauricResearch/TradingAgents --state open --limit 200   # numbers above #1735
+gh pr list -R TauricResearch/TradingAgents --state open --limit 200   # numbers above #1737
 ```
 
 A pull request is applied with
@@ -173,6 +173,7 @@ change carries ("—": came with the release merge).
 | #1707 | Yahoo price rows with no close dropped and named | open | ported | `6c55c8e` | |
 | #1711 (part) | a ticker may not start with a dot or hold `..`; Gulf currencies | open | adapted | `6c55c8e` | its company aliases left out (`STC` is a NYSE ticker) and its dotenv guard |
 | #1716 | an OpenAI-compatible server asked for the Responses API | open | adapted | `6c55c8e` | off by default; the environment variable added |
+| #1524 | a columnless OHLCV cache refetched | closed unmerged | adapted | `af217ca` | an empty, window-line-only, unparsable or undecodable cache is a miss, downloaded and replaced; upstream caught `EmptyDataError` alone |
 
 ## Read and left out
 
@@ -184,5 +185,7 @@ change carries ("—": came with the release merge).
 | #1674 | tests only |
 | #1691 | README |
 | #1673, #1684, #1690 | the same fixes as #1680 and #1681 |
-| #1714, #1732, #1735, #1728 | written against the TypeScript tree |
+| #1714, #1732, #1735, #1728, #1736, #1737 | written against the TypeScript tree |
+| #1632 | vendors chosen through environment variables: stonks-bot chooses vendors itself, through its Settings and `data/providers.py` |
+| #922 | Bluesky, Mastodon and Fear & Greed sentiment sources (closed unmerged): left out for now, pending the owner's decision on new data sources |
 | #1670, #1698, #1713, #1717, #1720, #1731 | large features outside what stonks-bot uses (a web UI, a crypto trader, a research platform) |
