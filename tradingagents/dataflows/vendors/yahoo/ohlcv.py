@@ -247,12 +247,16 @@ def load_ohlcv(symbol: str, as_of_date: str, fill_gaps: bool = True) -> pd.DataF
     )
 
     # A cached file may be empty if a prior fetch failed (unknown symbol,
-    # transient rate limit). Treat an empty/columnless cache as a miss and
-    # re-fetch rather than serving the poisoned file forever.
+    # transient rate limit). Treat an empty, columnless or unreadable cache as
+    # a miss and re-fetch rather than serving the poisoned file forever.
     data = None
     if os.path.exists(data_file):
-        # comment="#" skips the "# window: ..." span line on the first row.
-        cached = pd.read_csv(data_file, on_bad_lines="skip", encoding="utf-8", comment="#")
+        try:
+            # comment="#" skips the "# window: ..." span line on the first row,
+            # so a file holding only that line has no columns either.
+            cached = pd.read_csv(data_file, on_bad_lines="skip", encoding="utf-8", comment="#")
+        except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError):
+            cached = pd.DataFrame()
         if (
             not cached.empty
             and "Close" in cached.columns

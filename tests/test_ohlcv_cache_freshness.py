@@ -94,6 +94,37 @@ def test_load_ohlcv_reuses_fresh_same_day_cache(tmp_path, monkeypatch):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("contents", [
+    b"",
+    b"\n",
+    b" \n\t\n",
+    f"{ohlcv.WINDOW_PREFIX}{NOW - pd.DateOffset(years=5):%Y-%m-%d}..{NOW:%Y-%m-%d}\n".encode(),
+    b"\xff\xfe\x00garbage\n",
+    b'Date,Close\n"2026-07-17,100.0\n',
+], ids=["empty", "newline", "whitespace", "window-line-only", "undecodable", "unclosed-quote"])
+@pytest.mark.parametrize("age_seconds", [0, 2 * 24 * 3600], ids=["fresh", "stale"])
+def test_load_ohlcv_refetches_unreadable_cache(tmp_path, monkeypatch, contents, age_seconds):
+    """An empty or unreadable cache is a miss, refetched and replaced, not a read error (#1524)."""
+    cache = tmp_path / "AAPL-YFin-data.csv"
+    cache.write_bytes(contents)
+    _stamp(cache, NOW - pd.Timedelta(seconds=age_seconds))
+    downloads = []
+    frame = pd.DataFrame({"Date": pd.to_datetime(["2026-07-18"]), "Close": [222.0]})
+
+    def download(**kwargs):
+        downloads.append(kwargs)
+        return frame.set_index("Date")
+
+    out = _load(tmp_path, monkeypatch, "2026-07-18", download)
+
+    assert len(downloads) == 1
+    assert out["Close"].tolist() == [222.0]
+    assert pd.read_csv(cache, comment="#")["Close"].tolist() == [222.0]
+    _stamp(cache, NOW)
+    _load(tmp_path, monkeypatch, "2026-07-18", _fail_download)
+
+
+@pytest.mark.unit
 def test_one_cache_file_per_symbol_across_days(tmp_path, monkeypatch):
     """A later day's download replaces the symbol's file instead of adding one (#1330)."""
     monkeypatch.setattr(ohlcv, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
