@@ -16,10 +16,10 @@ what was taken, what was left out and what is ours. Update it in the same commit
 
 | What | Read through | On | Result |
 |---|---|---|---|
-| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 1 Dec 2026 | merged as `39503bd`; nothing new since |
-| `upstream/main` | `121265d` (v1.0.1) | 1 Dec 2026 | nothing new since; the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and 1.0.0 → 1.0.1 read; what was taken is listed below |
-| Open pull requests | #1737 | 1 Dec 2026 | taken and left out in the ledger below |
-| Fork code | `af217ca` | 1 Dec 2026 | what stonks-bot pins (a later commit that only edits this file needs no new pin) |
+| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 8 Dec 2026 | merged as `39503bd`; nothing new since |
+| `upstream/main` | `647ae8b` (v1.0.2) | 8 Dec 2026 | nothing new since; the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client), 1.0.0 → 1.0.1 and 1.0.1 → 1.0.2 read; what was taken is listed below |
+| Pull requests | #1761 | 8 Dec 2026 | taken and left out in the ledger below |
+| Fork code | `af217ca` | 8 Dec 2026 | what stonks-bot pins (a later commit that edits only this file, the tests or `uv.lock` needs no new pin) |
 
 ### `upstream/main`, release by release
 
@@ -27,6 +27,7 @@ what was taken, what was left out and what is ours. Update it in the same commit
 |---|---|---|---|
 | 1.0.0 | `da95d50` | The rewrite: research agents answering a typed question over data from a Tauric API key. Its calculations, research methods and model plumbing were read against ours | The table below |
 | 1.0.1 | `121265d` | A correlation of returns needs three returns, not three dates; price history reads 2, 3 and 5 years and a year spanning 29 February; report and plan wording | Nothing: stonks-bot's correlation asks for 30 shared returns (`data/correlation.MIN_OVERLAP`), and the rest is the terminal's own |
+| 1.0.2 | `647ae8b` | At a step, time or token cap the lead agent gets five final steps in which only bookkeeping tools run, then answers; a specialist's report reaches the lead whole; a stream an OpenAI-compatible server ends without its finish is retried; a news time that is a listing time is labelled; a decision is kept only with an answer; a stale lock found on macOS too; Gemini 4 Carbon the Google default | Nothing: the Python line has no agent loop with caps or bookkeeping tools, and its debaters read the analysts' reports whole; a cut reply is stonks-bot's `research/stream.py`; Yahoo news is dated by `pubDate`/`providerPublishTime` alone, never a listing time; the memory log is unused (`PackMemory`); the fork's file locks are `flock`, released by the kernel when a process ends; model ids are stonks-bot's `llm_models.yaml` |
 
 ### Taken from `upstream/main` (written in Python)
 
@@ -66,9 +67,9 @@ Read and not taken, with the reason:
 ```bash
 git fetch upstream --tags
 git log --oneline 9fa1196..upstream/0.7.x          # anything here is merged: git merge upstream/0.7.x
-git log --oneline 121265d..upstream/main           # new releases on the TypeScript line
-git diff 121265d upstream/main -- CHANGELOG.md src/compute src/tools src/data src/agents   # read, never merge
-gh pr list -R TauricResearch/TradingAgents --state open --limit 200   # numbers above #1737
+git log --oneline 647ae8b..upstream/main           # new releases on the TypeScript line
+git diff 647ae8b upstream/main -- CHANGELOG.md src/compute src/tools src/data src/agents   # read, never merge
+gh pr list -R TauricResearch/TradingAgents --state all --limit 200   # numbers above #1761, open and closed
 ```
 
 A pull request is applied with
@@ -189,3 +190,9 @@ change carries ("—": came with the release merge).
 | #1632 | vendors chosen through environment variables: stonks-bot chooses vendors itself, through its Settings and `data/providers.py` |
 | #922 | Bluesky, Mastodon and Fear & Greed sentiment sources (closed unmerged): left out for now, pending the owner's decision on new data sources |
 | #1670, #1698, #1713, #1717, #1720, #1731 | large features outside what stonks-bot uses (a web UI, a crypto trader, a research platform) |
+| #1738, #1746 | npm dependency bumps for the TypeScript tree |
+| #1739 | written against the TypeScript tree (re-landed in 1.0.2): its news list labels a listing time; the Python Yahoo reader dates an article by its publication time alone |
+| #1741, #1742 | written against the TypeScript tree (closed): Shanghai and Shenzhen listings on Yahoo; `normalize_symbol` already keeps `.SS`/`.SZ` and maps `.SH` to `.SS` |
+| #1744 | written against the TypeScript tree: its `record_decision` tool acknowledges a repeated call; the Python line has no such tool |
+| #1751, #1753 | written against the TypeScript tree: model providers through a local Claude, Gemini or Antigravity CLI subscription; stonks-bot calls provider APIs on its own keys and meters them |
+| #1749, #1755–#1761 | one contributor's own signal pipeline (notification cards, a whale agent, GitHub workflows) added at the repository root, outside `tradingagents/` |
