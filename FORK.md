@@ -16,9 +16,9 @@ what was taken, what was left out and what is ours. Update it in the same commit
 
 | What | Read through | On | Result |
 |---|---|---|---|
-| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 8 Dec 2026 | merged as `39503bd`; nothing new since |
-| `upstream/main` | `647ae8b` (v1.0.2) | 8 Dec 2026 | nothing new since; the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client), 1.0.0 → 1.0.1 and 1.0.1 → 1.0.2 read; what was taken is listed below |
-| Pull requests | #1761 | 8 Dec 2026 | taken and left out in the ledger below |
+| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 21 Dec 2026 | merged as `39503bd`; nothing new since |
+| `upstream/main` | `1d94c9c` (v1.0.3) | 21 Dec 2026 | the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and each release since read; what was taken is listed below |
+| Pull requests | #1810 | 21 Dec 2026 | taken and left out in the ledger below |
 | Fork code | `af217ca` | 8 Dec 2026 | what stonks-bot pins (a later commit that edits only this file, the tests or `uv.lock` needs no new pin) |
 
 ### `upstream/main`, release by release
@@ -28,6 +28,7 @@ what was taken, what was left out and what is ours. Update it in the same commit
 | 1.0.0 | `da95d50` | The rewrite: research agents answering a typed question over data from a Tauric API key. Its calculations, research methods and model plumbing were read against ours | The table below |
 | 1.0.1 | `121265d` | A correlation of returns needs three returns, not three dates; price history reads 2, 3 and 5 years and a year spanning 29 February; report and plan wording | Nothing: stonks-bot's correlation asks for 30 shared returns (`data/correlation.MIN_OVERLAP`), and the rest is the terminal's own |
 | 1.0.2 | `647ae8b` | At a step, time or token cap the lead agent gets five final steps in which only bookkeeping tools run, then answers; a specialist's report reaches the lead whole; a stream an OpenAI-compatible server ends without its finish is retried; a news time that is a listing time is labelled; a decision is kept only with an answer; a stale lock found on macOS too; Gemini 4 Carbon the Google default | Nothing: the Python line has no agent loop with caps or bookkeeping tools, and its debaters read the analysts' reports whole; a cut reply is stonks-bot's `research/stream.py`; Yahoo news is dated by `pubDate`/`providerPublishTime` alone, never a listing time; the memory log is unused (`PackMemory`); the fork's file locks are `flock`, released by the kernel when a process ends; model ids are stonks-bot's `llm_models.yaml` |
+| 1.0.3 | `1d94c9c` | Tauric's API 2.x: renamed and nullable fields (`accepted_at`, a listing's last date and reason, a dataset's completeness), its own page sizes, its rate-limit retry instructions and daily allowance; an identical read asked once per turn (`src/data/request-scope.ts`); a capped turn's usage reported | Nothing: the Python line reads no Tauric API, and stonks-bot builds a run's evidence once, before the debate, so no read repeats within it |
 
 ### Taken from `upstream/main` (written in Python)
 
@@ -67,9 +68,9 @@ Read and not taken, with the reason:
 ```bash
 git fetch upstream --tags
 git log --oneline 9fa1196..upstream/0.7.x          # anything here is merged: git merge upstream/0.7.x
-git log --oneline 647ae8b..upstream/main           # new releases on the TypeScript line
-git diff 647ae8b upstream/main -- CHANGELOG.md src/compute src/tools src/data src/agents   # read, never merge
-gh pr list -R TauricResearch/TradingAgents --state all --limit 200   # numbers above #1761, open and closed
+git log --oneline 1d94c9c..upstream/main           # new releases on the TypeScript line
+git diff 1d94c9c upstream/main -- CHANGELOG.md src/compute src/tools src/data src/agents   # read, never merge
+gh pr list -R TauricResearch/TradingAgents --state all --limit 200   # numbers above #1810, open and closed
 ```
 
 A pull request is applied with
@@ -196,3 +197,11 @@ change carries ("—": came with the release merge).
 | #1744 | written against the TypeScript tree: its `record_decision` tool acknowledges a repeated call; the Python line has no such tool |
 | #1751, #1753 | written against the TypeScript tree: model providers through a local Claude, Gemini or Antigravity CLI subscription; stonks-bot calls provider APIs on its own keys and meters them |
 | #1749, #1755–#1761 | one contributor's own signal pipeline (notification cards, a whale agent, GitHub workflows) added at the repository root, outside `tradingagents/` |
+| #1791, #1795 | written against the TypeScript tree: a flat series correlates as null, not ±1 from a rounded mean; stonks-bot's correlation is pandas' (`data/correlation.py`), which gives about 0 there, read as uncorrelated, never ±1 |
+| #1810 | written against the TypeScript tree: returns equal up to rounding are taken as constant, so a Sharpe ratio is not about 10¹⁴; stonks-bot's backtest Sharpe (`analysis/backtest.py`) has the same edge, reached only by an equity curve growing at one exact rate, which no fill-priced backtest makes |
+| #1768, #1794, #1807 | written against the TypeScript tree: the portfolio optimiser's weights and a peer comparison's repeated tickers; stonks-bot has neither |
+| #1762, #1767, #1769, #1772, #1773, #1774, #1777, #1780, #1781, #1786, #1805, #1806, #1809 | written against the TypeScript tree: its web interface, plan tool, model providers (the Responses API option is #1716's, taken), Yahoo formatting, Indian market tools, citation and news-source display in its terminal, the decision log, turn cleanup and a tool-call review gate |
+| #1782 | written against the TypeScript tree: CFTC Commitments of Traders positioning, a keyless new data source for the macro analyst; a source worth adding in stonks-bot's own data layer, pending the owner's decision on new data sources, as #922 |
+| #1804 | a sample job-listing source for company research, against the TypeScript tree |
+| #1763, #1764, #1788, #1789, #1801 | npm dependency bumps for the TypeScript tree |
+| #1785, #1802 | closed: Telegram desk alerts, and a Vietnamese market fork of the whole repository |
