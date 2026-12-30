@@ -179,7 +179,7 @@ change carries ("—": came with the release merge).
 | #1524 | a columnless OHLCV cache refetched | closed unmerged | adapted | `af217ca` | an empty, window-line-only, unparsable or undecodable cache is a miss, downloaded and replaced; upstream caught `EmptyDataError` alone |
 | #1827 | missing data is not evidence for a rating | open (TypeScript) | rewritten in Python | `7f4fb83` | one sentence in both managers' prompts; stonks-bot's quick judge already had its own. No model run has measured its effect |
 | #1832 | profile fractions shown as percentages | open (TypeScript) | rewritten in Python | `2f018c9` | Yahoo's margins and returns, which stood bare beside a yield in percent; the ETF profile already did |
-| #1845 (part) | a DCF does not mix the reporting and listing currencies | open (TypeScript) | idea, in stonks-bot | sb `52938984` | only the guard, which 1.0.0 already had: `analysis/valuation.py` had none, and valued Imperial Oil's CAD figures at its USD price. The PR's own change, amounts typed in by the caller, does not apply |
+| #1845 (part) | a DCF does not mix the reporting and listing currencies | open (TypeScript) | idea, in stonks-bot | sb `4f1dd295`, sb `cee2973d` | only the guard, which 1.0.0 already had: `analysis/valuation.py` had none, and valued Imperial Oil's CAD figures at its USD price. The PR's own change, amounts typed in by the caller, does not apply |
 
 ## Read and left out
 
