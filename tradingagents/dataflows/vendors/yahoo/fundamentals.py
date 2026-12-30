@@ -103,8 +103,13 @@ def get_fundamentals(
 
     # Yahoo gives these two in percent (dividendYield 0.41 is 0.41%; debtToEquity
     # 78.4 is 78.4%, a ratio of 0.78) but the margins and returns as fractions,
-    # so each carries its unit.
+    # so every one is printed as a percentage.
     dividend_yield, debt_to_equity = info.get("dividendYield"), info.get("debtToEquity")
+
+    def percent(key):
+        value = info.get(key)
+        return None if value is None else f"{value:.2%}"
+
     # Money figures come in three currencies (#1456): price levels in the quote
     # currency, which can be a minor unit (London in pence, GBp); market cap and
     # per-share figures in that currency's main unit (GBP), as Yahoo's own P/E
@@ -157,10 +162,10 @@ def get_fundamentals(
         ("Gross Profit", money("grossProfits", reported)),
         ("EBITDA", money("ebitda", reported)),
         ("Net Income", money("netIncomeToCommon", reported)),
-        ("Profit Margin", info.get("profitMargins")),
-        ("Operating Margin", info.get("operatingMargins")),
-        ("Return on Equity", info.get("returnOnEquity")),
-        ("Return on Assets", info.get("returnOnAssets")),
+        ("Profit Margin", percent("profitMargins")),
+        ("Operating Margin", percent("operatingMargins")),
+        ("Return on Equity", percent("returnOnEquity")),
+        ("Return on Assets", percent("returnOnAssets")),
         ("Debt to Equity", None if debt_to_equity is None
          else f"{debt_to_equity}% ({debt_to_equity / 100:.2f}x)"),
         ("Current Ratio", info.get("currentRatio")),

@@ -1,4 +1,4 @@
-"""Yahoo's percent-valued fields say they are percentages (#1414).
+"""Every rate in the profile is printed as a percentage (#1414, #1832).
 
 ``Ticker.info`` gives ``dividendYield`` and ``debtToEquity`` in percent (0.41 is
 0.41%; 78.4 is 78.4%, a ratio of 0.78) but margins and returns as fractions
@@ -23,14 +23,17 @@ def _fundamentals(info):
 
 
 @pytest.mark.unit
-def test_percent_fields_carry_their_unit_and_fractions_are_unchanged():
+def test_percent_fields_and_fractions_are_both_printed_as_percentages():
     out = _fundamentals({"longName": "Apple Inc.", "dividendYield": 0.32, "debtToEquity": 78.445,
-                         "profitMargins": 0.27619, "returnOnEquity": 1.4875101})
+                         "profitMargins": 0.27619, "operatingMargins": -0.05, "returnOnEquity": 1.4875101,
+                         "returnOnAssets": 0})
 
     assert "Dividend Yield: 0.32%" in out
     assert "Debt to Equity: 78.445% (0.78x)" in out
-    assert "Profit Margin: 0.27619" in out
-    assert "Return on Equity: 1.4875101" in out
+    assert "Profit Margin: 27.62%" in out
+    assert "Operating Margin: -5.00%" in out
+    assert "Return on Equity: 148.75%" in out
+    assert "Return on Assets: 0.00%" in out
 
 
 @pytest.mark.unit
