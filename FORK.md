@@ -16,10 +16,10 @@ what was taken, what was left out and what is ours. Update it in the same commit
 
 | What | Read through | On | Result |
 |---|---|---|---|
-| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 21 Dec 2026 | merged as `39503bd`; nothing new since |
-| `upstream/main` | `1d94c9c` (v1.0.3) | 21 Dec 2026 | the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and each release since read; what was taken is listed below |
-| Pull requests | #1810 | 21 Dec 2026 | taken and left out in the ledger below |
-| Fork code | `af217ca` | 8 Dec 2026 | what stonks-bot pins (a later commit that edits only this file, the tests or `uv.lock` needs no new pin) |
+| `upstream/0.7.x` | `9fa1196` (announce Trading-R1 official release) | 30 Dec 2026 | merged as `39503bd`; nothing new since |
+| `upstream/main` | `d25ed95` (v1.0.4) | 30 Dec 2026 | the 1.0.0 tree (compute, tools, agents, skills, models, engine; not its terminal UI or the generated Tauric client) and each release since read; what was taken is listed below |
+| Pull requests | #1849 | 30 Dec 2026 | taken and left out in the ledger below |
+| Fork code | `7f4fb83` | 30 Dec 2026 | what stonks-bot pins (a later commit that edits only this file, the tests or `uv.lock` needs no new pin) |
 
 ### `upstream/main`, release by release
 
@@ -29,6 +29,7 @@ what was taken, what was left out and what is ours. Update it in the same commit
 | 1.0.1 | `121265d` | A correlation of returns needs three returns, not three dates; price history reads 2, 3 and 5 years and a year spanning 29 February; report and plan wording | Nothing: stonks-bot's correlation asks for 30 shared returns (`data/correlation.MIN_OVERLAP`), and the rest is the terminal's own |
 | 1.0.2 | `647ae8b` | At a step, time or token cap the lead agent gets five final steps in which only bookkeeping tools run, then answers; a specialist's report reaches the lead whole; a stream an OpenAI-compatible server ends without its finish is retried; a news time that is a listing time is labelled; a decision is kept only with an answer; a stale lock found on macOS too; Gemini 4 Carbon the Google default | Nothing: the Python line has no agent loop with caps or bookkeeping tools, and its debaters read the analysts' reports whole; a cut reply is stonks-bot's `research/stream.py`; Yahoo news is dated by `pubDate`/`providerPublishTime` alone, never a listing time; the memory log is unused (`PackMemory`); the fork's file locks are `flock`, released by the kernel when a process ends; model ids are stonks-bot's `llm_models.yaml` |
 | 1.0.3 | `1d94c9c` | Tauric's API 2.x: renamed and nullable fields (`accepted_at`, a listing's last date and reason, a dataset's completeness), its own page sizes, its rate-limit retry instructions and daily allowance; an identical read asked once per turn (`src/data/request-scope.ts`); a capped turn's usage reported | Nothing: the Python line reads no Tauric API, and stonks-bot builds a run's evidence once, before the debate, so no read repeats within it |
+| 1.0.4 | `d25ed95` | A flat series has no correlation; the optimiser's weights sum to 1 under nearly equal means; a peer listed twice counts once; a cited id with no source shows as `[?]`; every rating of one answer is kept; plan mode without agents; one date format reused per exchange zone; Tauric's API 3.0; automatic updates | Nothing: pandas gives no correlation for a price that never moved; stonks-bot has no optimiser, picks peers from its catalogue in code, counts unknown ids (`analysis/debates.py`) and keeps one ruling per run; the rest is the terminal's own |
 
 ### Taken from `upstream/main` (written in Python)
 
@@ -68,9 +69,9 @@ Read and not taken, with the reason:
 ```bash
 git fetch upstream --tags
 git log --oneline 9fa1196..upstream/0.7.x          # anything here is merged: git merge upstream/0.7.x
-git log --oneline 1d94c9c..upstream/main           # new releases on the TypeScript line
-git diff 1d94c9c upstream/main -- CHANGELOG.md src/compute src/tools src/data src/agents   # read, never merge
-gh pr list -R TauricResearch/TradingAgents --state all --limit 200   # numbers above #1810, open and closed
+git log --oneline d25ed95..upstream/main           # new releases on the TypeScript line
+git diff d25ed95 upstream/main -- CHANGELOG.md src/compute src/tools src/data src/agents   # read, never merge
+gh pr list -R TauricResearch/TradingAgents --state all --limit 200   # numbers above #1849, open and closed
 ```
 
 A pull request is applied with
@@ -176,6 +177,9 @@ change carries ("—": came with the release merge).
 | #1711 (part) | a ticker may not start with a dot or hold `..`; Gulf currencies | open | adapted | `6c55c8e` | its company aliases left out (`STC` is a NYSE ticker) and its dotenv guard |
 | #1716 | an OpenAI-compatible server asked for the Responses API | open | adapted | `6c55c8e` | off by default; the environment variable added |
 | #1524 | a columnless OHLCV cache refetched | closed unmerged | adapted | `af217ca` | an empty, window-line-only, unparsable or undecodable cache is a miss, downloaded and replaced; upstream caught `EmptyDataError` alone |
+| #1827 | missing data is not evidence for a rating | open (TypeScript) | rewritten in Python | `7f4fb83` | one sentence in both managers' prompts; stonks-bot's quick judge already had its own. No model run has measured its effect |
+| #1832 | profile fractions shown as percentages | open (TypeScript) | rewritten in Python | `2f018c9` | Yahoo's margins and returns, which stood bare beside a yield in percent; the ETF profile already did |
+| #1845 (part) | a DCF does not mix the reporting and listing currencies | open (TypeScript) | idea, in stonks-bot | sb `52938984` | only the guard, which 1.0.0 already had: `analysis/valuation.py` had none, and valued Imperial Oil's CAD figures at its USD price. The PR's own change, amounts typed in by the caller, does not apply |
 
 ## Read and left out
 
@@ -205,3 +209,16 @@ change carries ("—": came with the release merge).
 | #1804 | a sample job-listing source for company research, against the TypeScript tree |
 | #1763, #1764, #1788, #1789, #1801 | npm dependency bumps for the TypeScript tree |
 | #1785, #1802 | closed: Telegram desk alerts, and a Vietnamese market fork of the whole repository |
+| #1842 | flat closes give a false SMA crossing: pandas and pandas-ta give the exact mean (200 random series, no gap), and TA-Lib (`QUANT_TALIB`, off by default) left a rounding gap on 194 of them but no false crossing, over 50 equal closes |
+| #1822 | two values for one date: no duplicate date in three years of Yahoo bars for twelve listings, funds, pairs, futures and indices |
+| #1824, #1839 | the DCF's sensitivity grid and a zero enterprise value: stonks-bot's DCF has no grid and is not made without positive owner earnings |
+| #1829 | a cumulative cash flow read as one quarter: `sec_edgar.py` already takes the quarter where filed and names a span to date in its column |
+| #1828 | news one agent lacked called missing for the whole run: the judges read the run's evidence index (`evidence_digest`), and `report_or_absent` names an absent report |
+| #1830 | growth ranked after rounding: stonks-bot's screener rounds a score after it ranks |
+| #1841 | a note on a final bar taken as provisional: stonks-bot drops the running bar by the session clock, not by a note |
+| #1826 | `reasoning_effort` for an OpenAI-compatible server: stonks-bot wires no such provider |
+| #1816 | candlestick patterns through TA-Lib: a new set of signals, with no evidence yet that they change a ruling |
+| #1835, #1844 | Tauric's API, which the Python line does not read |
+| #1833, #1838, #1849 | a paper portfolio, data tools over MCP and NSE quotes over MCP: features for the TypeScript app; agent-invoked fetching is not reproducible |
+| #1847, #1848, #1814 | its agent files' byte-order mark, a terminal preview's columns, its README |
+| #1812, #1813, #1818, #1819, #1846 | dependency bumps for the TypeScript tree |
